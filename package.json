@@ -1,0 +1,23 @@
+{
+  "name": "yandex-wordstat-simple-app",
+  "version": "1.0.0",
+  "description": "Simple web interface to query Yandex Wordstat API by phrase and show total query count.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "yandex",
+    "wordstat",
+    "marketing"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.19.2",
+    "node-fetch": "^3.3.2",
+    "cors": "^2.8.5"
+  },
+  "type": "module"
+}
+

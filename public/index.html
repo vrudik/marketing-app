@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Yandex Wordstat – простой интерфейс</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      * {
+        box-sizing: border-box;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #0f172a;
+        color: #e5e7eb;
+      }
+
+      .card {
+        background: #020617;
+        border-radius: 16px;
+        padding: 24px 28px;
+        max-width: 480px;
+        width: 100%;
+        box-shadow: 0 24px 60px rgba(15, 23, 42, 0.8);
+        border: 1px solid rgba(148, 163, 184, 0.3);
+      }
+
+      h1 {
+        margin: 0 0 4px;
+        font-size: 22px;
+      }
+
+      .subtitle {
+        margin: 0 0 20px;
+        font-size: 13px;
+        color: #9ca3af;
+      }
+
+      label {
+        font-size: 13px;
+        display: block;
+        margin-bottom: 6px;
+      }
+
+      .input-row {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+
+      input[type="text"] {
+        flex: 1;
+        padding: 9px 11px;
+        font-size: 14px;
+        border-radius: 10px;
+        border: 1px solid #4b5563;
+        background: #020617;
+        color: #e5e7eb;
+        outline: none;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+      }
+
+      input[type="text"]::placeholder {
+        color: #6b7280;
+      }
+
+      input[type="text"]:focus {
+        border-color: #38bdf8;
+        box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.6);
+        background: #020617;
+      }
+
+      button {
+        padding: 0 16px;
+        border-radius: 10px;
+        border: none;
+        background: linear-gradient(135deg, #22c55e, #16a34a);
+        color: #ecfdf5;
+        font-weight: 600;
+        font-size: 14px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        white-space: nowrap;
+        transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease, background 0.12s ease;
+        box-shadow: 0 12px 30px rgba(34, 197, 94, 0.35);
+      }
+
+      button:hover:not(:disabled) {
+        transform: translateY(-1px);
+        filter: brightness(1.05);
+        box-shadow: 0 16px 40px rgba(34, 197, 94, 0.50);
+      }
+
+      button:active:not(:disabled) {
+        transform: translateY(0);
+        box-shadow: 0 10px 24px rgba(34, 197, 94, 0.35);
+      }
+
+      button:disabled {
+        opacity: 0.6;
+        cursor: default;
+        box-shadow: none;
+      }
+
+      .status {
+        min-height: 18px;
+        font-size: 13px;
+        margin-bottom: 8px;
+      }
+
+      .status--error {
+        color: #fecaca;
+      }
+
+      .status--ok {
+        color: #bbf7d0;
+      }
+
+      .result {
+        margin-top: 10px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(55, 65, 81, 0.9);
+        font-size: 14px;
+      }
+
+      .result-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 4px;
+      }
+
+      .result-label {
+        color: #9ca3af;
+      }
+
+      .result-value {
+        font-weight: 600;
+      }
+
+      .hint {
+        margin-top: 10px;
+        font-size: 11px;
+        color: #6b7280;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>Wordstat по слову</h1>
+      <p class="subtitle">Введите запрос и получите количество поисковых запросов по данным Yandex Wordstat.</p>
+
+      <label for="phraseInput">Ключевое слово или фраза</label>
+      <div class="input-row">
+        <input
+          id="phraseInput"
+          type="text"
+          placeholder="Например: ремонт квартир"
+          autocomplete="off"
+        />
+        <button id="checkBtn">Узнать</button>
+      </div>
+
+      <div id="status" class="status"></div>
+
+      <div id="result" class="result" style="display: none;">
+        <div class="result-row">
+          <div class="result-label">Фраза:</div>
+          <div class="result-value" id="resultPhrase"></div>
+        </div>
+        <div class="result-row">
+          <div class="result-label">Количество запросов за 30 дней:</div>
+          <div class="result-value" id="resultCount"></div>
+        </div>
+      </div>
+
+      <p class="hint">
+        Данные берутся из метода <code>/v1/topRequests</code> API Yandex Wordstat
+        (<a href="https://yandex.com/support2/wordstat/ru/content/api-structure" target="_blank" rel="noopener noreferrer" style="color:#38bdf8;">документация</a>).
+      </p>
+    </div>
+
+    <script>
+      const phraseInput = document.getElementById("phraseInput");
+      const checkBtn = document.getElementById("checkBtn");
+      const statusEl = document.getElementById("status");
+      const resultBox = document.getElementById("result");
+      const resultPhrase = document.getElementById("resultPhrase");
+      const resultCount = document.getElementById("resultCount");
+
+      function setStatus(message, type) {
+        statusEl.textContent = message || "";
+        statusEl.className = "status";
+        if (type === "error") {
+          statusEl.classList.add("status--error");
+        } else if (type === "ok") {
+          statusEl.classList.add("status--ok");
+        }
+      }
+
+      async function fetchWordstat() {
+        const phrase = phraseInput.value.trim();
+        if (!phrase) {
+          setStatus("Введите слово или фразу.", "error");
+          resultBox.style.display = "none";
+          return;
+        }
+
+        setStatus("Загружаем данные...", "ok");
+        checkBtn.disabled = true;
+        resultBox.style.display = "none";
+
+        try {
+          const resp = await fetch("/api/wordstat", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ phrase })
+          });
+
+          const data = await resp.json().catch(() => ({}));
+
+          if (!resp.ok) {
+            const msg =
+              data && data.error
+                ? data.error
+                : "Не удалось получить данные от сервера.";
+            setStatus(msg, "error");
+            return;
+          }
+
+          if (typeof data.totalCount !== "number") {
+            setStatus("Ответ получен, но поле totalCount отсутствует или некорректно.", "error");
+            return;
+          }
+
+          resultPhrase.textContent = data.phrase || phrase;
+          resultCount.textContent = data.totalCount.toLocaleString("ru-RU");
+          resultBox.style.display = "block";
+          setStatus("Данные успешно получены.", "ok");
+        } catch (e) {
+          console.error(e);
+          setStatus("Ошибка сети или сервера. Попробуйте ещё раз.", "error");
+          resultBox.style.display = "none";
+        } finally {
+          checkBtn.disabled = false;
+        }
+      }
+
+      checkBtn.addEventListener("click", fetchWordstat);
+      phraseInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          fetchWordstat();
+        }
+      });
+    </script>
+  </body>
+  </html>
+
